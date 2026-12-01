@@ -99,7 +99,13 @@ class ESP32Bridge(Node):
         self.declare_parameter('low_voltage_threshold', 9.0)
         self.declare_parameter('warning_cooldown', 10.0)
         self.declare_parameter('cmd_vel_timeout', 0.5)
-        self.declare_parameter('enable_espeak', True)
+        self.declare_parameter('enable_espeak', True)   # master on/off for spoken warnings
+        self.declare_parameter('tts_engine', 'piper')    # 'piper' or 'espeak'
+        self.declare_parameter('piper_python', '/home/don/piper_venv/bin/python')
+        self.declare_parameter('piper_data_dir', '/home/don/piper_voices')
+        self.declare_parameter('piper_voice', 'en_US-lessac-medium')
+        self.declare_parameter('piper_sample_rate', 22050)  # must match the voice's .onnx.json
+        self.declare_parameter('piper_length_scale', 1.0)   # <1.0 = faster, >1.0 = slower
         
         # Get parameters
         serial_port = self.get_parameter('serial_port').get_parameter_value().string_value
@@ -110,6 +116,12 @@ class ESP32Bridge(Node):
         self.warning_cooldown = self.get_parameter('warning_cooldown').get_parameter_value().double_value
         self.cmd_vel_timeout = self.get_parameter('cmd_vel_timeout').get_parameter_value().double_value
         self.enable_espeak = self.get_parameter('enable_espeak').get_parameter_value().bool_value
+        self.tts_engine = self.get_parameter('tts_engine').get_parameter_value().string_value
+        self.piper_python = self.get_parameter('piper_python').get_parameter_value().string_value
+        self.piper_data_dir = self.get_parameter('piper_data_dir').get_parameter_value().string_value
+        self.piper_voice = self.get_parameter('piper_voice').get_parameter_value().string_value
+        self.piper_sample_rate = self.get_parameter('piper_sample_rate').get_parameter_value().integer_value
+        self.piper_length_scale = self.get_parameter('piper_length_scale').get_parameter_value().double_value
         
         # Log loaded parameters
         self.get_logger().info('ESP32 Bridge Parameters:')
@@ -120,6 +132,7 @@ class ESP32Bridge(Node):
         self.get_logger().info(f'  Low voltage threshold: {self.low_voltage_threshold}V')
         self.get_logger().info(f'  Cmd_vel timeout: {self.cmd_vel_timeout}s')
         self.get_logger().info(f'  Enable espeak: {self.enable_espeak}')
+        self.get_logger().info(f'  TTS engine: {self.tts_engine}')
         
         # Initialize the base controller with the UART port and baud rate
         self.base_controller = BaseController(serial_port, baud_rate, self.get_logger())
@@ -261,16 +274,29 @@ class ESP32Bridge(Node):
                     try:
                         voltage_rounded = round(voltage_value, 1)
                         text = f'Warning. Low battery. {voltage_rounded} volts'
+                        if self.tts_engine == 'piper':
+                            # Piper streams raw 16-bit mono PCM; tell aplay the format
+                            tts_cmd = [
+                                self.piper_python, '-m', 'piper',
+                                '--data-dir', self.piper_data_dir,
+                                '-m', self.piper_voice,
+                                '--length-scale', str(self.piper_length_scale),
+                                '--output-raw', '--', text,
+                            ]
+                            aplay_cmd = ['aplay', '-D', 'plughw:USBAudio,0',
+                                         '-r', str(self.piper_sample_rate),
+                                         '-f', 'S16_LE', '-c', '1', '-t', 'raw']
+                        else:
+                            tts_cmd = ['espeak', '--stdout', '-v', 'en-us', '-s', '150',
+                                       '-p', '70', '-a', '120', text]
+                            aplay_cmd = ['aplay', '-D', 'plughw:USBAudio,0']
+
                         espeak_proc = subprocess.Popen(
-                            ['espeak', '--stdout', '-v', 'en-us', '-s', '150', '-p', '70', '-a', '120', text],
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL
+                            tts_cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
                         )
                         aplay_proc = subprocess.Popen(
-                            ['aplay', '-D', 'plughw:USBAudio,0'],
-                            stdin=espeak_proc.stdout,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.PIPE
+                            aplay_cmd, stdin=espeak_proc.stdout,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
                         )
                         espeak_proc.stdout.close()  # let aplay receive SIGPIPE if espeak exits early
 
@@ -282,9 +308,9 @@ class ESP32Bridge(Node):
                             target=_log_aplay_errors, args=(aplay_proc, self.get_logger()), daemon=True
                         ).start()
 
-                        self.get_logger().info(f'Espeak warning triggered: {voltage_rounded}V')
+                        self.get_logger().info(f'Piper warning triggered: {voltage_rounded}V')
                     except Exception as e:
-                        self.get_logger().error(f'Failed to trigger espeak: {e}')
+                        self.get_logger().error(f'Failed to trigger Piper: {e}')
                 
                 self.last_warning_time = current_time
 
