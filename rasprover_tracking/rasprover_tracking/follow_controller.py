@@ -16,6 +16,7 @@ Subscribed Topics:
 
 Published Topics:
   /cmd_vel   (geometry_msgs/Twist)
+  /speak     (std_msgs/String)  — spoken state changes, via speech_node
 
 Parameters (from tracking_params.yaml):
   kp_angular, kp_linear, target_area
@@ -23,12 +24,14 @@ Parameters (from tracking_params.yaml):
   search_angular_speed, search_timeout
   angular_dead_zone, area_dead_zone
   lost_timeout  (seconds without a detection before switching to SEARCHING)
+  enable_speech, speech_cooldown  (min seconds between spoken announcements)
 """
 
 import rclpy
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from geometry_msgs.msg import Twist, Point
+from std_msgs.msg import String
 
 
 class FollowState:
@@ -53,15 +56,19 @@ class FollowController(Node):
         self.declare_parameter('angular_dead_zone',   20.0)
         self.declare_parameter('area_dead_zone',      500.0)
         self.declare_parameter('lost_timeout',        0.5)
+        self.declare_parameter('enable_speech',       True)
+        self.declare_parameter('speech_cooldown',     3.0)
 
         # --- State ---
         self.state             = FollowState.IDLE
         self.last_seen_time    = None
         self.last_target_x     = 0.0      # remember which way to search
         self._latest_target    = Point()  # safe default before first detection
+        self._last_speech_time = None
 
         # --- ROS interfaces ---
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
+        self.speak_pub = self.create_publisher(String, '/speak', 10)
         self.create_subscription(
             Point,
             '/rasprover/tracker/target',
@@ -89,6 +96,7 @@ class FollowController(Node):
 
         if self.state != FollowState.TRACKING:
             self.get_logger().info('Target acquired — TRACKING')
+            self._say('Target acquired')
             self.state = FollowState.TRACKING
 
     # ------------------------------------------------------------------
@@ -104,9 +112,11 @@ class FollowController(Node):
             lost_timeout   = self.get_parameter('lost_timeout').value
             if elapsed > lost_timeout and self.state == FollowState.TRACKING:
                 self.get_logger().info('Target lost — SEARCHING')
+                self._say('Target lost. Searching')
                 self.state = FollowState.SEARCHING
             if elapsed > search_timeout and self.state == FollowState.SEARCHING:
                 self.get_logger().info('Search timed out — IDLE')
+                self._say('Search timed out')
                 self.state = FollowState.IDLE
 
         # --- Act based on state ---
@@ -167,6 +177,20 @@ class FollowController(Node):
         twist = Twist()
         twist.angular.z = direction * speed
         return twist
+
+    # ------------------------------------------------------------------
+    def _say(self, text: str):
+        """Ask speech_node to speak, rate-limited so a flickering
+        detection doesn't make the robot chatter."""
+        if not self.get_parameter('enable_speech').value:
+            return
+        now = self.get_clock().now()
+        cooldown = self.get_parameter('speech_cooldown').value
+        if (self._last_speech_time is not None and
+                (now - self._last_speech_time).nanoseconds / 1e9 < cooldown):
+            return
+        self._last_speech_time = now
+        self.speak_pub.publish(String(data=text))
 
     # ------------------------------------------------------------------
     def _stop(self):

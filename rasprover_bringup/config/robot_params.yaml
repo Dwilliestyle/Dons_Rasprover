@@ -8,7 +8,3 @@ esp32_bridge:
     low_voltage_threshold: 9.0
     warning_cooldown: 10.0
     cmd_vel_timeout: 0.5
-    tts_engine: 'piper'
-    piper_voice: 'en_US-lessac-medium'   # whichever voice you liked
-    piper_sample_rate: 22050
-    piper_length_scale: 1.0

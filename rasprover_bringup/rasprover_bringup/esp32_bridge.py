@@ -8,7 +8,7 @@ import rclpy
 from rclpy.node import Node
 import time
 import subprocess
-from std_msgs.msg import Header, Float32MultiArray, Float32
+from std_msgs.msg import Header, Float32MultiArray, Float32, String
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Imu, MagneticField
 from rasprover_msgs.srv import UpdateOLED
@@ -146,6 +146,7 @@ class ESP32Bridge(Node):
         self.imu_mag_publisher_ = self.create_publisher(MagneticField, "imu/mag", 100)
         self.odom_publisher_ = self.create_publisher(Float32MultiArray, "odom/odom_raw", 100)
         self.voltage_publisher_ = self.create_publisher(Float32, "voltage", 50)
+        self.speak_publisher_ = self.create_publisher(String, "speak", 10)
         
         # Subscribers for command data
         self.cmd_vel_sub_ = self.create_subscription(Twist, "cmd_vel", self.cmd_vel_callback, 10)
@@ -268,50 +269,10 @@ class ESP32Bridge(Node):
         if 0.1 < voltage_value < self.low_voltage_threshold:
             if (current_time - self.last_warning_time) > self.warning_cooldown:
                 self.get_logger().warn(f'Low battery detected: {voltage_value}V')
-                
-                # Trigger espeak warning if enabled
                 if self.enable_espeak:
-                    try:
-                        voltage_rounded = round(voltage_value, 1)
-                        text = f'Warning. Low battery. {voltage_rounded} volts'
-                        if self.tts_engine == 'piper':
-                            # Piper streams raw 16-bit mono PCM; tell aplay the format
-                            tts_cmd = [
-                                self.piper_python, '-m', 'piper',
-                                '--data-dir', self.piper_data_dir,
-                                '-m', self.piper_voice,
-                                '--length-scale', str(self.piper_length_scale),
-                                '--output-raw', '--', text,
-                            ]
-                            aplay_cmd = ['aplay', '-D', 'plughw:USBAudio,0',
-                                         '-r', str(self.piper_sample_rate),
-                                         '-f', 'S16_LE', '-c', '1', '-t', 'raw']
-                        else:
-                            tts_cmd = ['espeak', '--stdout', '-v', 'en-us', '-s', '150',
-                                       '-p', '70', '-a', '120', text]
-                            aplay_cmd = ['aplay', '-D', 'plughw:USBAudio,0']
-
-                        espeak_proc = subprocess.Popen(
-                            tts_cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
-                        )
-                        aplay_proc = subprocess.Popen(
-                            aplay_cmd, stdin=espeak_proc.stdout,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
-                        )
-                        espeak_proc.stdout.close()  # let aplay receive SIGPIPE if espeak exits early
-
-                        def _log_aplay_errors(proc, logger):
-                            err = proc.communicate()[1]
-                            if proc.returncode != 0:
-                                logger.error(f'aplay failed: {err.decode(errors="ignore")}')
-                        threading.Thread(
-                            target=_log_aplay_errors, args=(aplay_proc, self.get_logger()), daemon=True
-                        ).start()
-
-                        self.get_logger().info(f'Piper warning triggered: {voltage_rounded}V')
-                    except Exception as e:
-                        self.get_logger().error(f'Failed to trigger Piper: {e}')
-                
+                    voltage_rounded = round(voltage_value, 1)
+                    self.speak_publisher_.publish(
+                        String(data=f'Warning. Low battery. {voltage_rounded} volts'))
                 self.last_warning_time = current_time
 
     # ========== COMMAND/SUBSCRIPTION CALLBACKS ==========

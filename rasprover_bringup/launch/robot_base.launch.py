@@ -59,6 +59,12 @@ def generate_launch_description():
             {'use_sim_time': LaunchConfiguration('use_sim_time')}
         ]
     )
+
+    speech_node = Node(
+        package='rasprover_bringup',
+        executable='speech_node',
+        parameters=[robot_params_file],
+    ) 
     
     oled_display_node = Node(
         package='rasprover_utils',
@@ -123,6 +129,7 @@ def generate_launch_description():
         use_sim_time_arg,
         robot_teleop,
         esp32_bridge_node,
+        speech_node,
         oled_display_node,
         encoder_odometry_node,
         robot_state_publisher_node,
