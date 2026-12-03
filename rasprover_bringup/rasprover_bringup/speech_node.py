@@ -39,7 +39,7 @@ class SpeechNode(Node):
         self.declare_parameter('tts_engine', 'piper')
         self.declare_parameter('piper_python', '/home/don/piper_venv/bin/python')
         self.declare_parameter('piper_data_dir', '/home/don/piper_voices')
-        self.declare_parameter('piper_voice', 'en_US-lessac-medium')
+        self.declare_parameter('piper_voice', 'en_US-norman-medium')
         self.declare_parameter('piper_sample_rate', 22050)
         self.declare_parameter('piper_length_scale', 1.0)
         self.declare_parameter('audio_device', 'plughw:USBAudio,0')
