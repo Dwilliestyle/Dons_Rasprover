@@ -29,6 +29,7 @@ setup(
             'color_tracker = rasprover_tracking.color_tracker:main',
             'follow_controller = rasprover_tracking.follow_controller:main',
             'hsv_tuner = rasprover_tracking.hsv_tuner:main',
+            'stereo_camera_node = rasprover_tracking.stereo_camera_node:main'
         ],
     },
 )
