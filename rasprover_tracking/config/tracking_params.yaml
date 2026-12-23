@@ -12,7 +12,7 @@
 
 color_tracker:
   ros__parameters:
-    # Camera device index (usually 0 for first USB cam)
+    # Subscribe to the left image published by stereo_camera_node
     image_topic: "/stereo/left/image_raw"
 
     # HSV color range to track — default: blue ball
