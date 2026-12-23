@@ -2,7 +2,7 @@
 """
 color_tracker.py
 ----------------
-Captures frames from a USB webcam, finds the largest blob matching
+Subscribes to the left image stream from the ELP stereo camera, finds the largest blob matching
 a configured HSV color range, and publishes tracking data for the
 follow_controller to consume.
 
@@ -16,7 +16,7 @@ Published Topics:
       Annotated frame showing the detection circle and crosshair
 
 Parameters (from tracking_params.yaml):
-  camera_device, camera_width, camera_height
+  image_topic
   h_min, h_max, s_min, s_max, v_min, v_max
   min_contour_area
   publish_debug_image
@@ -246,7 +246,7 @@ class ColorTracker(Node):
             area = cv2.contourArea(largest)
  
             if area >= min_area: 
-               moments = cv2.moments(largest)
+                moments = cv2.moments(largest)
                 # Avoid division by zero
                 if moments['m00'] > 0:
                     detected = True
