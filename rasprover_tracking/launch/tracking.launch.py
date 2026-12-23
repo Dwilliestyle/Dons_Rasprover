@@ -15,6 +15,7 @@ Usage:
 Optional overrides:
     ros2 launch rasprover_tracking tracking.launch.py publish_debug_image:=false
     ros2 launch rasprover_tracking tracking.launch.py video_server:=false
+    ros2 launch rasprover_tracking tracking.launch.py enable_follow:=true
 
 Requires:
     sudo apt install ros-jazzy-web-video-server
