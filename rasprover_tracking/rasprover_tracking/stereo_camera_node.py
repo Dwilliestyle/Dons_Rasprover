@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import threading
+import time
 
 import cv2
 import yaml
@@ -102,6 +103,7 @@ class StereoCameraNode(Node):
             ok, frame = self.cap.read()
             if not ok:
                 self.get_logger().warn("Frame grab failed", throttle_duration_sec=2.0)
+                time.sleep(0.1)
                 continue
             try:
                 self.publish_frame(frame)

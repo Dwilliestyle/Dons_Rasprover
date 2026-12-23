@@ -164,6 +164,8 @@ class ColorTracker(Node):
     # ------------------------------------------------------
  
     def process_frame(self, frame, header):
+
+        self._update_hsv_bounds()
  
         height, width = frame.shape[:2]
  
@@ -351,9 +353,18 @@ class ColorTracker(Node):
  
             # Preserve the original camera timestamp
             # and optical frame ID.
- 
-            debug_msg.header = header
+            debug_msg.header = header          
             self.debug_pub.publish(debug_msg)
+
+        # --------------------------------------------------
+        # Publish annotated image
+        # --------------------------------------------------
+
+        if self.publish_debug and self.debug_pub.get_subscription_count() > 0:
+            # Center crosshair
+            cv2.line
+
+        
  
  
 def main(args=None): 
