@@ -49,6 +49,20 @@ def generate_launch_description():
             description='Serve the debug image to a web browser on port 8080'
         ),
 
+        DeclareLaunchArgument(
+            'enable_follow',
+            default_value='false',
+            description='Enable autonomous target following'
+        ),
+
+        # Stereo camera publisher
+        Node(
+            package='rasprover_tracking',
+            executable='stereo_camera_node',
+            name='stereo_camera_node',
+            output='screen',
+        ),
+
         # Vision node
         Node(
             package='rasprover_tracking',
@@ -72,6 +86,9 @@ def generate_launch_description():
             name='follow_controller',
             parameters=[params_file],
             output='screen',
+            condition=IfCondition(
+                LaunchConfiguration('enable_follow')
+            ),
         ),
 
         # Browser camera view — runs on the robot, so the raw image never
