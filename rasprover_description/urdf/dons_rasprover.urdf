@@ -43,7 +43,7 @@
     <visual>
       <origin xyz="-0.0235 0.029 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://rasprover_description/meshes/stereo_camera.STL"/>
+        <mesh filename="package://rasprover_description/meshes/stereo_camera.stl"/>
       </geometry>
       <material name="camera_dark_grey">
         <color rgba="0.3 0.3 0.3 1"/>
