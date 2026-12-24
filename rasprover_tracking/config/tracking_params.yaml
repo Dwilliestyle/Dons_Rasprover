@@ -16,15 +16,15 @@ color_tracker:
     image_topic: "/stereo/left/image_raw"
 
     # HSV color range to track — default: blue ball
-    h_min: 101
-    h_max: 110
+    h_min: 95
+    h_max: 125
     s_min: 50
     s_max: 255
-    v_min: 38
+    v_min: 25
     v_max: 255 
 
     # Minimum contour area in pixels (filters out noise)
-    min_contour_area: 500
+    min_contour_area: 200
 
     # Publish a debug image with the detection drawn on it
     publish_debug_image: true
