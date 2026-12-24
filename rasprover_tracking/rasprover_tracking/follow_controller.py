@@ -58,7 +58,7 @@ class FollowController(Node):
         self.declare_parameter('lost_timeout',        0.5)
         self.declare_parameter('enable_speech',       True)
         self.declare_parameter('speech_cooldown',     3.0)
-        self.declare_parameter('close_y',             120.0)
+        self.declare_parameter('close_y',             195.0)
 
         # --- State ---
         self.state             = FollowState.IDLE
