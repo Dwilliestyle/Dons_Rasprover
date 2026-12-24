@@ -45,7 +45,7 @@ follow_controller:
 
     # --- Following distance in meters, measured by the stereo camera ---
     # Set this to the "dist" reading with the block at your stopping spot
-    target_distance: 0.5
+    target_distance: 0.25
     distance_timeout: 0.3       # seconds; older readings are not used
 
     # Backstop: never drive forward if the block is lower in frame than this
@@ -61,4 +61,4 @@ follow_controller:
 
     # --- Dead zones (ignore tiny errors to prevent jitter) ---
     angular_dead_zone: 8.0      # pixels — ignore horizontal error smaller than this
-    distance_dead_zone: 0.04    # meters — ignore distance error smaller than this
+    distance_dead_zone: 0.02    # meters — ignore distance error smaller than this
