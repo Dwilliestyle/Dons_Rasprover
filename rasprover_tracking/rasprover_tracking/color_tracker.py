@@ -57,6 +57,10 @@ class ColorTracker(Node):
         self.declare_parameter('publish_debug_image', True)
 
         self.publish_debug = self.get_parameter('publish_debug_image').value
+        self.declare_parameter('max_jump', 100.0)     # pixels
+        self.declare_parameter('lock_timeout', 1.0)   # seconds
+        self._lock_xy = None
+        self._lock_time = None
         self.image_topic = self.get_parameter('image_topic').value
 
         # --------------------------------------------------
@@ -97,7 +101,7 @@ class ColorTracker(Node):
  
         image_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
-            depth=5,
+            depth=1,
             reliability=ReliabilityPolicy.BEST_EFFORT
         )
  
@@ -158,6 +162,32 @@ class ColorTracker(Node):
             return
  
         self.process_frame(frame, msg.header)
+
+    def _pick_target(self, contours, min_area):
+        """Stay with the current target; otherwise pick the largest blob."""
+        min_area = max(min_area, 1)
+        valid = [c for c in contours if cv2.contourArea(c) >= min_area]
+        if not valid:
+            return None
+
+        if self._lock_xy is not None:
+            age = (self.get_clock().now() - self._lock_time).nanoseconds / 1e9
+            if age < self.get_parameter('lock_timeout').value:
+                lx, ly = self._lock_xy
+
+                def dist(c):
+                    m = cv2.moments(c)
+                    return np.hypot(m['m10'] / m['m00'] - lx,
+                                    m['m01'] / m['m00'] - ly)
+
+                nearest = min(valid, key=dist)
+                if dist(nearest) <= self.get_parameter('max_jump').value:
+                    return nearest
+                return None
+
+            self._lock_xy = None   # lock expired
+
+        return max(valid, key=cv2.contourArea)
  
     # ------------------------------------------------------
     # Process camera frame
@@ -240,11 +270,9 @@ class ColorTracker(Node):
         # Select largest valid contour
         # --------------------------------------------------
  
-        if contours: 
-            largest = max(
-                contours,
-                key=cv2.contourArea
-            ) 
+        largest = self._pick_target(contours, min_area)
+
+        if largest is not None:
             area = cv2.contourArea(largest)
  
             if area >= min_area: 
@@ -257,7 +285,10 @@ class ColorTracker(Node):
                     )
                     ty = int(
                         moments['m01'] / moments['m00']
-                    )
+                    )    
+                    self._lock_xy = (tx, ty)
+                    self._lock_time = self.get_clock().now()
+                    
  
                     # --------------------------------------
                     # Target position relative to center
@@ -317,7 +348,7 @@ class ColorTracker(Node):
         # Publish annotated image
         # --------------------------------------------------
  
-        if self.publish_debug:
+        if self.publish_debug and self.debug_pub.get_subscription_count() > 0:
             # Center crosshair
             cv2.line(
                 frame,
@@ -355,14 +386,6 @@ class ColorTracker(Node):
             # and optical frame ID.
             debug_msg.header = header          
             self.debug_pub.publish(debug_msg)
-
-        # --------------------------------------------------
-        # Publish annotated image
-        # --------------------------------------------------
-
-        if self.publish_debug and self.debug_pub.get_subscription_count() > 0:
-            # Center crosshair
-            cv2.line
 
         
  
