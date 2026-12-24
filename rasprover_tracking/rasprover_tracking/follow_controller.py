@@ -58,6 +58,7 @@ class FollowController(Node):
         self.declare_parameter('lost_timeout',        0.5)
         self.declare_parameter('enable_speech',       True)
         self.declare_parameter('speech_cooldown',     3.0)
+        self.declare_parameter('close_y',             120.0)
 
         # --- State ---
         self.state             = FollowState.IDLE
@@ -159,6 +160,10 @@ class FollowController(Node):
         # Clamp to limits
         angular_z = max(-max_ang, min(max_ang, angular_z))
         linear_x  = max(-max_lin, min(max_lin, linear_x))
+
+        # Block low in the frame = very close: never drive forward
+        if msg.y > self.get_parameter('close_y').value:
+            linear_x = min(linear_x, 0.0)
 
         twist = Twist()
         twist.linear.x  = linear_x
