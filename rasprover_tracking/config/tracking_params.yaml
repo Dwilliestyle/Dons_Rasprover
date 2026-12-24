@@ -21,10 +21,14 @@ color_tracker:
     s_min: 50
     s_max: 255
     v_min: 25
-    v_max: 255 
+    v_max: 255
 
     # Minimum contour area in pixels (filters out noise)
     min_contour_area: 200
+
+    # Ignore distance readings outside this range (meters)
+    min_distance: 0.15
+    max_distance: 4.0
 
     # Publish a debug image with the detection drawn on it
     publish_debug_image: true
@@ -35,14 +39,16 @@ follow_controller:
     # Increase if robot turns too slowly to track, decrease if it oscillates
     kp_angular: 0.003
 
-    # --- Drive gain (linear velocity per pixel of size error) ---
+    # --- Drive gain (m/s per meter of distance error) ---
     # Controls how aggressively the robot approaches/retreats
-    kp_linear: 0.00005
+    kp_distance: 0.6
 
-    # --- Desired target area in pixels (sets the standoff distance) ---
-    # Larger = robot stops closer; smaller = robot hangs back further
-    # Tune this to set how far away the robot tries to stay
-    target_area: 3930.0
+    # --- Following distance in meters, measured by the stereo camera ---
+    # Set this to the "dist" reading with the block at your stopping spot
+    target_distance: 0.5
+    distance_timeout: 0.3       # seconds; older readings are not used
+
+    # Backstop: never drive forward if the block is lower in frame than this
     close_y: 195.0
 
     # --- Speed limits ---
@@ -55,4 +61,4 @@ follow_controller:
 
     # --- Dead zones (ignore tiny errors to prevent jitter) ---
     angular_dead_zone: 8.0      # pixels — ignore horizontal error smaller than this
-    area_dead_zone: 600.0         # pixels² — ignore size error smaller than this
+    distance_dead_zone: 0.04    # meters — ignore distance error smaller than this
