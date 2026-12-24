@@ -38,38 +38,38 @@
     <origin xyz="0 0 0.033" rpy="0 0 0"/>
   </joint>
 
-  <!-- Camera link (fixed mount directly on chassis) -->
-  <link name="camera_link">
+    <!-- ELP stereo camera: origin is midway between the lenses, front of the glass -->
+  <link name="stereo_camera_link">
     <visual>
+      <origin xyz="-0.0235 0.029 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://rasprover_description/meshes/pt_camera_link.stl"/>
+        <mesh filename="package://rasprover_description/meshes/stereo_camera.STL"/>
       </geometry>
-      <material name="black">
-        <color rgba="0.1 0.1 0.1 1.0"/>
+      <material name="camera_dark_grey">
+        <color rgba="0.3 0.3 0.3 1"/>
       </material>
     </visual>
-    <collision>
-      <geometry>
-        <cylinder radius="0.015" length="0.020"/>
-      </geometry>
-    </collision>
   </link>
 
-  <joint name="camera_joint" type="fixed">
+  <!-- Tilted up 4 degrees (negative pitch = up) -->
+  <joint name="stereo_camera_joint" type="fixed">
     <parent link="base_link"/>
-    <child link="camera_link"/>
-    <!-- Camera position: fixed mount on front of robot body -->
-    <origin xyz="0.050 0.0 0.086" rpy="0 0 0"/>
+    <child link="stereo_camera_link"/>
+    <origin xyz="0.064 0 0.0737" rpy="0 -0.0698 0"/>
   </joint>
 
-  <!-- Camera optical frame (for image processing) -->
-  <link name="camera_optical_link"/>
-  
-  <joint name="camera_optical_joint" type="fixed">
-    <parent link="camera_link"/>
-    <child link="camera_optical_link"/>
-    <!-- Standard camera optical frame transform -->
-    <origin xyz="0 0 0" rpy="-1.57 0 -1.57"/>
+  <link name="stereo_left_optical"/>
+  <joint name="stereo_left_optical_joint" type="fixed">
+    <parent link="stereo_camera_link"/>
+    <child link="stereo_left_optical"/>
+    <origin xyz="0 0.030 0" rpy="-1.5708 0 -1.5708"/>
+  </joint>
+
+  <link name="stereo_right_optical"/>
+  <joint name="stereo_right_optical_joint" type="fixed">
+    <parent link="stereo_camera_link"/>
+    <child link="stereo_right_optical"/>
+    <origin xyz="0 -0.030 0" rpy="-1.5708 0 -1.5708"/>
   </joint>
 
   <!-- LIDAR link (mounted above camera) -->
