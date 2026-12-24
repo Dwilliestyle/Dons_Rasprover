@@ -12,7 +12,7 @@ ROS2 Jazzy workspace for my Waveshare Rasprover robot.
 - **rasprover_description**: URDF models and STL meshes
 - **rasprover_utils**: OLED display client, safety stop
 - **rasprover_tools**: Joystick and keyboard teleoperation
-- **rasprover_tracking**: OpenCV color tracking and follow controller (spoken state changes)
+- **rasprover_tracking**: OpenCV color tracking and follow controller (spoken state changes) 
 
 ## Hardware
 
@@ -88,5 +88,5 @@ The system uses a service-based architecture for OLED updates:
 - **OLED Display** (client): Calls service to update display with status info
 
 All speech goes through one node:
-- **Speech Node**: Subscribes to `/speak` (`std_msgs/String`) and speaks each message in turn with Piper (or espeak as a fallback) through the USB audio device. Voice settings live under `speech_node` in `robot_params.yaml`.
+- **Speech Node**: Subscribes to `/speak` (`std_msgs/String`) and speaks each message in turn with Piper using the hfc-medium voice(or espeak as a fallback) through the USB audio device. Voice settings live under `speech_node` in `robot_params.yaml`.
 - **Publishers**: ESP32 Bridge (low-battery warning), Follow Controller (target acquired / lost / search timed out)
