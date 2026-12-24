@@ -61,6 +61,10 @@ def generate_launch_description():
             package='rasprover_tracking',
             executable='stereo_camera_node',
             name='stereo_camera_node',
+	    parameters=[{
+                'left_info_file': os.path.join(pkg_dir, 'config', 'left.yaml'),
+                'right_info_file': os.path.join(pkg_dir, 'config', 'right.yaml'),
+            }],
             output='screen',
         ),
 
